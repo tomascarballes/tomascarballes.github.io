@@ -245,6 +245,9 @@ footer{border-top:0;padding-block:28px 56px}
 .castle-body > .wrap{padding-block:60px}
 section{padding-block:56px}
 .ground{position:relative;height:70px;margin-top:20px}
+.ground:has(.grass-render){height:auto;margin-top:0;line-height:0}
+.grass-render{display:block;width:100%;height:auto;pointer-events:none}
+@media (max-width:720px){.grass-render{height:72px;object-fit:cover;object-position:100% 100%}}
 .ground .grass{height:70px;bottom:0;
   background:
    repeating-linear-gradient(100deg,transparent 0 4px,#26372a 4px 6px,transparent 6px 11px),
@@ -498,10 +501,9 @@ function imgFallback(img){var l=img.getAttribute("data-local");if(l){img.removeA
   </footer>
 </div>
   <div class="ground">
-    <!-- PLACEHOLDER: replace with your 3D grass/skull render: img/grass.png -->
-    <div class="grass"><img src="img/grass.png" alt="" onerror="this.remove()"></div>
-    <svg class="skull s1" viewBox="0 0 40 40" aria-hidden="true"><use href="#skull"/></svg>
-    <svg class="skull s2" viewBox="0 0 40 40" aria-hidden="true"><use href="#skull"/></svg>
+    <!-- 3D grass render: animated WebP loop (48f), rendered in Blender (WEB_pasto) -->
+    <picture><source media="(max-width:720px)" srcset="img/pasto_celu.webp">
+      <img class="grass-render" src="img/pasto.webp" alt="" loading="lazy" decoding="async" width="2560" height="200"></picture>
   </div>
   </div>
 </div>
