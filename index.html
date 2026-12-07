@@ -274,6 +274,14 @@ section{padding-block:56px}
 .frame .hang{position:absolute;left:50%;top:-34px;width:60%;transform:translateX(-50%);overflow:visible}
 .frame::after{content:"";position:absolute;left:11%;top:12%;width:78%;height:80%;border-radius:50%;pointer-events:none;
   background:radial-gradient(ellipse at 35% 25%,rgba(255,255,255,.12),transparent 40%);box-shadow:inset 0 0 18px 4px rgba(0,0,0,.55)}
+
+/* ===== v15: rain, lightning, frame sway ===== */
+#rain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}
+.bolt{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 80% 70% at var(--bx,30%) 0%,rgba(190,205,255,.6),rgba(120,135,190,.22) 55%,transparent 80%)}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}28%{transform:rotate(-1deg)}52%{transform:rotate(-3.3deg)}76%{transform:rotate(-1.7deg)}}
+.frame{transform-origin:50% -34px;animation:sway 7.5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.frame{animation:none}#rain,.bolt{display:none}}
 </style>
 <script>
 function imgFallback(img){var l=img.getAttribute("data-local");if(l){img.removeAttribute("data-local");img.src=l;}else{img.remove();}}
@@ -340,6 +348,7 @@ function imgFallback(img){var l=img.getAttribute("data-local");if(l){img.removeA
        Torches: img/antorchas.json + img/antorchas/<id>.mp4 (flame + its light on the wall, on black, added with plus-lighter).
        Until the slices exist, the code placeholder below is shown. -->
   <div class="muro3d" id="muro3d" aria-hidden="true"></div>
+  <div class="bolt" id="bolt" aria-hidden="true"></div>
   <div class="wall" aria-hidden="true">
     <div class="sconce left"><i class="flame"></i></div>
     <div class="sconce right"><i class="flame"></i></div>
@@ -605,6 +614,40 @@ function imgFallback(img){var l=img.getAttribute("data-local");if(l){img.removeA
     if(!document.documentElement.classList.contains('has-muro')) return;
     var k=pick(); if(k!==cur){ cur=k; build(k); } else layout(); },150); });
   if('ResizeObserver' in window) new ResizeObserver(function(){ layout(); }).observe(castle);
+})();
+</script>
+<canvas id="rain" aria-hidden="true"></canvas>
+<script>
+(function(){
+  // Rain (code) + lightning light flashes on the wall (placeholder until the 3D lightning pass is rendered).
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var c=document.getElementById('rain'), x=c.getContext('2d'), bolt=document.getElementById('bolt');
+  var W,H,dpr,drops=[],flash=0,WIND=0.22;
+  function size(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; c.width=W*dpr; c.height=H*dpr; x.setTransform(dpr,0,0,dpr,0,0);
+    var n=Math.min(Math.round(W*H/7000), W<720?120:260); drops=[]; for(var i=0;i<n;i++) drops.push(mk(true)); }
+  function mk(any){ var z=Math.random(); return {x:Math.random()*(W+200)-100, y:any?Math.random()*H:-30, z:z,
+    l:8+z*18, v:9+z*13, a:.06+z*.16}; }
+  var last=performance.now();
+  function tick(t){ var dt=Math.min((t-last)/16.7,3); last=t;
+    x.clearRect(0,0,W,H); x.lineCap='round';
+    for(var i=0;i<drops.length;i++){ var d=drops[i];
+      d.y+=d.v*dt; d.x+=d.v*WIND*dt;
+      if(d.y>H+30||d.x>W+60){ drops[i]=mk(false); continue; }
+      x.strokeStyle='rgba(200,212,235,'+Math.min(d.a*(1+flash*3),.7)+')'; x.lineWidth=.6+d.z*.8;
+      x.beginPath(); x.moveTo(d.x,d.y); x.lineTo(d.x-d.l*WIND,d.y-d.l); x.stroke(); }
+    flash*=Math.pow(.9,dt);
+    if(!document.hidden) requestAnimationFrame(tick); }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ last=performance.now(); requestAnimationFrame(tick);} });
+  addEventListener('resize',size); size(); requestAnimationFrame(tick);
+  // Lightning: soft light flashes, never strobing (max ~3 pulses, low intensity).
+  function strike(){
+    if(bolt){ bolt.style.setProperty('--bx',(10+Math.random()*80)+'%'); }
+    var seq=[[.55,70],[.08,90],[.35,60],[0,0]], i=0;
+    (function step(){ var s=seq[i++]; if(!s) return;
+      if(bolt){ bolt.style.transition=s[0]?'opacity 40ms':'opacity 900ms ease-out'; bolt.style.opacity=s[0]; }
+      flash=Math.max(flash,s[0]); if(s[1]) setTimeout(step,s[1]); })();
+    setTimeout(strike,14000+Math.random()*18000); }
+  setTimeout(strike,6000+Math.random()*6000);
 })();
 </script>
 </body>
